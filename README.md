@@ -33,6 +33,21 @@ Test set of 27,456 reviews, as given in the final report:
 | Logistic Regression | 0.922 | 0.741 | 0.848 |
 | **Linear SVM** | **0.944** | **0.787** | **0.878** |
 
+## Feature comparison
+
+Same test set, produced by `src/features.py`:
+
+| Features | Model | Accuracy | Negative F1 | Macro-F1 |
+| --- | --- | --- | --- | --- |
+| Bag-of-words | Logistic Regression | 0.940 | 0.772 | 0.869 |
+| Bag-of-words | Linear SVM (did not fully converge) | 0.935 | 0.745 | 0.854 |
+| TF-IDF | Logistic Regression | 0.922 | 0.741 | 0.848 |
+| **TF-IDF** | **Linear SVM** | **0.944** | **0.787** | **0.877** |
+| Word2Vec | Logistic Regression | 0.799 | 0.513 | 0.693 |
+| Word2Vec | Linear SVM | 0.796 | 0.511 | 0.691 |
+
+TF-IDF with the linear SVM performed best. Averaged Word2Vec vectors performed much worse.
+
 ![Rating distribution](figures/figure1_rating_distribution.png)
 
 ![Confusion matrices](figures/figure2_confusion_matrices.png)
