@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+.ipynb_checkpoints/
+data/*.csv
+data/*.zip
+data/processed/
+results/model.joblib
+results/errors_sample.csv
+report/

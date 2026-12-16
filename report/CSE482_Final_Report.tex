@@ -1,0 +1,302 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times,amsmath,booktabs,float,setspace,fancyhdr,titlesec,xcolor,enumitem}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{patterns}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{negred}{HTML}{B1442F}
+\definecolor{posblue}{HTML}{2A6F98}
+\definecolor{exgray}{HTML}{BFBFBF}
+
+\doublespacing
+\pagestyle{fancy}\fancyhf{}\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setcounter{secnumdepth}{0}
+\titleformat{\section}{\centering\normalfont\normalsize\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{0pt}
+\titlespacing*{\subsection}{0pt}{0pt}{0pt}
+\setlength{\parindent}{0.5in}
+\setlist{nosep,leftmargin=0.5in}
+
+% APA heading for a figure or table: \apa{Figure 1}{Title}
+\newcommand{\apa}[2]{\begin{flushleft}\singlespacing\textbf{#1}\\\textit{#2}\end{flushleft}\vspace{-6pt}}
+\newcommand{\apanote}[1]{\par\smallskip{\singlespacing\small\raggedright\noindent\textit{Note.} #1\par}\medskip}
+
+\begin{document}
+
+\begin{titlepage}
+\thispagestyle{fancy}
+\centering
+\vspace*{1.6in}
+{\bfseries From Stars to Sentiment: Predicting Reader Opinion in Amazon Book Reviews\par}
+\vspace{0.3in}
+Humaira Noor (noorhuma@msu.edu)\par
+Sarah Wood (woodsar6@msu.edu)\par
+Michigan State University\par
+CSE 482: Big Data Analysis\par
+Prof.\ Jiliang Tang\par
+December 18, 2026\par
+\end{titlepage}
+\setcounter{page}{2}
+
+\begin{center}\bfseries From Stars to Sentiment: Predicting Reader Opinion in Amazon Book Reviews\end{center}
+
+\section{Project Title and Team Members}
+\noindent\textit{Project title:} From Stars to Sentiment: Predicting Reader Opinion in Amazon Book Reviews. \textit{Team members:} Humaira Noor and Sarah Wood.
+
+\section{Problem Definition and Motivation}
+\noindent This project asks one question: Can the sentiment of an Amazon book review be predicted from its text alone, and which approach does it best? Automated sentiment detection can help summarize large volumes of reader feedback that are impractical to read by hand. The difficulty is that negative reviews are rare, so a model can look accurate while missing most complaints.
+
+\section{Data Collection and Preprocessing Summary}
+\subsection{Data and Sampling}
+\noindent We used the publicly available Amazon Books Reviews dataset (file \texttt{Books\_rating.csv}, approximately 2.9~GB). We read the file in chunks of 200,000 rows, discarded rows with missing review text or score, and kept a random 5\% of each chunk (random seed 42). The resulting sample contains 150,000 reviews.
+
+\subsection{Labels, Cleaning, and Data Split}
+\noindent We labeled 4--5 stars as positive and 1--2 stars as negative, and excluded 3-star reviews (12,723, or 8.5\%) as ambiguous. This leaves 137,277 labeled reviews: 119,547 positive (87.1\%) and 17,730 negative (12.9\%). Review text was lowercased and HTML tags were removed. Stopwords were retained, and no stemming or lemmatization was applied. A stratified random split (80/20, seed 42) produced a test set of 27,456 reviews (23,910 positive and 3,546 negative).
+
+\section{Data Analysis Summary}
+\subsection{Exploratory Findings}
+\noindent Ratings are strongly skewed toward the top of the scale (see Figure 1), with 5-star reviews making up 60.3\% of the sample. Negative reviews are somewhat longer on average (see Table 1), but the two distributions overlap heavily.
+
+\begin{figure}[H]
+\apa{Figure 1}{Distribution of Star Ratings in the Sample}
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\begin{axis}[ybar, bar shift=0pt, width=4.9in, height=3.1in, bar width=0.5in,
+  xmin=0.45, xmax=5.55, ymin=0, ymax=100000, xtick={1,2,3,4,5},
+  ytick={0,20000,40000,60000,80000,100000}, yticklabels={0,20k,40k,60k,80k,100k},
+  scaled y ticks=false, axis lines*=left, tick align=outside,
+  xlabel={Star rating}, ylabel={Number of reviews},
+  legend style={draw=none, at={(0.03,0.98)}, anchor=north west}, legend cell align=left,
+  area legend]
+\addplot[fill=negred] coordinates {(1,10077) (2,7653)};
+\addplot[fill=exgray, postaction={pattern=north east lines, pattern color=black!55}] coordinates {(3,12723)};
+\addplot[fill=posblue] coordinates {(4,29134) (5,90413)};
+\legend{Negative (1--2), Excluded (3), Positive (4--5)}
+\node[above] at (axis cs:1,10077) {10,077};
+\node[above] at (axis cs:2,7653) {7,653};
+\node[above] at (axis cs:3,12723) {12,723};
+\node[above] at (axis cs:4,29134) {29,134};
+\node[above] at (axis cs:5,90413) {90,413};
+\end{axis}
+\end{tikzpicture}
+\apanote{Reviews with 1--2 stars were labeled negative and 4--5 stars positive. Reviews with 3 stars were excluded. $N = 150{,}000$.}
+\end{figure}
+
+\begin{table}[H]
+\apa{Table 1}{Review Length in Words, by Class}
+\centering\singlespacing\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+Class & $n$ & $M$ & $SD$ & $Q_1$ & Mdn & $Q_3$ & Max \\
+\midrule
+Negative & 17,730 & 148.5 & 169.8 & 56 & 100 & 179.8 & 5,785 \\
+Positive & 119,547 & 139.9 & 160.7 & 46 & 89 & 172.0 & 5,802 \\
+\bottomrule
+\end{tabular}
+\apanote{$M$ = mean; $SD$ = standard deviation; $Q_1$ and $Q_3$ = first and third quartiles; Mdn = median.}
+\end{table}
+
+\subsection{Methods}
+\noindent Each review was represented with term frequency--inverse document frequency (TF-IDF) weights (Sp\"arck Jones, 1972) over unigrams and bigrams, because bigrams are known to help sentiment classification (Wang \& Manning, 2012). Terms appearing in fewer than five reviews were dropped, and the vocabulary was capped at 200,000 features. With $n$ training documents and document frequency $\mathrm{df}(t)$, the weight of term $t$ in document $d$ is
+\begin{equation}
+\mathrm{tfidf}(t,d) = \mathrm{tf}(t,d)\left(\ln\frac{1+n}{1+\mathrm{df}(t)} + 1\right),
+\end{equation}
+followed by $\ell_2$ normalization. The vectorizer was fit on the training set only. We trained Logistic Regression, multinomial Naive Bayes, and a linear Support Vector Machine (Fan et al., 2008; Joachims, 1998) with scikit-learn (Pedregosa et al., 2011). Logistic Regression and the SVM used balanced class weights (He \& Garcia, 2009). The rule-based baseline was VADER (Hutto \& Gilbert, 2014), applied to the first 2,000 characters. Our main summary metric was macro-averaged $F_1$ (Sokolova \& Lapalme, 2009),
+\begin{equation}
+\text{macro-}F_1 = \tfrac{1}{2}\left(F_{1,\mathrm{neg}} + F_{1,\mathrm{pos}}\right).
+\end{equation}
+
+\subsection{Main Findings}
+\noindent Table 2 reports the test-set results. The linear SVM was the strongest model on accuracy (.944) and macro-$F_1$ (.878), followed by Logistic Regression (.848). Both balanced models improved clearly on VADER (.641).
+
+\begin{table}[H]
+\apa{Table 2}{Test-Set Performance of Each Model}
+\centering\singlespacing\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccccc}
+\toprule
+ & & \multicolumn{3}{c}{Positive class} & \multicolumn{3}{c}{Negative class} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Model & Accuracy & $P$ & $R$ & $F_1$ & $P$ & $R$ & $F_1$ & Macro-$F_1$ \\
+\midrule
+Majority class\textsuperscript{a} & .871 & .871 & 1.000 & .931 & --- & .000 & .000 & .465 \\
+VADER & .816 & --- & --- & --- & --- & --- & --- & .641 \\
+\midrule
+Logistic Regression & .922 & \textbf{.979} & .931 & .954 & .649 & \textbf{.865} & .741 & .848 \\
+Naive Bayes & .873 & .873 & 1.000 & .932 & 1.000 & .016 & .031 & .482 \\
+Linear SVM & \textbf{.944} & .970 & \textbf{.966} & \textbf{.968} & \textbf{.776} & .799 & \textbf{.787} & \textbf{.878} \\
+\bottomrule
+\end{tabular}
+\apanote{$N = 27{,}456$ test reviews. $P$ = precision; $R$ = recall. Bold marks the better of Logistic Regression and Linear SVM. VADER results were computed for overall accuracy and macro-$F_1$ only.\\\textsuperscript{a}Always predicts positive, so negative-class precision is undefined.}
+\end{table}
+
+The confusion matrices (see Figure 2) show how the models treated the minority class. Logistic Regression recovered more negative reviews than the SVM (86.5\% vs.\ 79.9\% recall) but misclassified 1,661 positive reviews as negative, compared with 818 for the SVM. Naive Bayes detected just 56 of the 3,546 negative reviews (1.6\%), consistent with its known sensitivity to skewed classes (Rennie et al., 2003).
+
+\begin{figure}[H]
+\apa{Figure 2}{Confusion Matrices on the Test Set}
+\centering\singlespacing
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1in,y=1in,font=\scriptsize]
+\node at (0.860,1.850) {(a) Logistic Regression};
+\definecolor{c000}{HTML}{0A549E}\fill[c000] (0.000,0.860) rectangle ++(0.86,0.86);
+\node[align=center,text=white] at (0.430,1.290) {3{,}066\\(86.5\%)};
+\definecolor{c001}{HTML}{DCEAF6}\fill[c001] (0.860,0.860) rectangle ++(0.86,0.86);
+\node[align=center,text=black] at (1.290,1.290) {480\\(13.5\%)};
+\definecolor{c010}{HTML}{E9F2FB}\fill[c010] (0.000,0.000) rectangle ++(0.86,0.86);
+\node[align=center,text=black] at (0.430,0.430) {1{,}661\\(6.9\%)};
+\definecolor{c011}{HTML}{084286}\fill[c011] (0.860,0.000) rectangle ++(0.86,0.86);
+\node[align=center,text=white] at (1.290,0.430) {22{,}249\\(93.1\%)};
+\draw (0.000,0) rectangle ++(1.72,1.72);
+\node[below] at (0.430,0) {Negative};
+\node[below] at (1.290,0) {Positive};
+\node at (0.860,-0.3) {Predicted label};
+\node at (2.780,1.850) {(b) Linear SVM};
+\definecolor{c100}{HTML}{1765AB}\fill[c100] (1.920,0.860) rectangle ++(0.86,0.86);
+\node[align=center,text=white] at (2.350,1.290) {2{,}832\\(79.9\%)};
+\definecolor{c101}{HTML}{CFE1F2}\fill[c101] (2.780,0.860) rectangle ++(0.86,0.86);
+\node[align=center,text=black] at (3.210,1.290) {714\\(20.1\%)};
+\definecolor{c110}{HTML}{F0F7FD}\fill[c110] (1.920,0.000) rectangle ++(0.86,0.86);
+\node[align=center,text=black] at (2.350,0.430) {818\\(3.4\%)};
+\definecolor{c111}{HTML}{083978}\fill[c111] (2.780,0.000) rectangle ++(0.86,0.86);
+\node[align=center,text=white] at (3.210,0.430) {23{,}092\\(96.6\%)};
+\draw (1.920,0) rectangle ++(1.72,1.72);
+\node[below] at (2.350,0) {Negative};
+\node[below] at (3.210,0) {Positive};
+\node at (2.780,-0.3) {Predicted label};
+\node at (4.700,1.850) {(c) Naive Bayes};
+\definecolor{c200}{HTML}{F4F9FE}\fill[c200] (3.840,0.860) rectangle ++(0.86,0.86);
+\node[align=center,text=black] at (4.270,1.290) {56\\(1.6\%)};
+\definecolor{c201}{HTML}{083471}\fill[c201] (4.700,0.860) rectangle ++(0.86,0.86);
+\node[align=center,text=white] at (5.130,1.290) {3{,}490\\(98.4\%)};
+\definecolor{c210}{HTML}{F7FBFF}\fill[c210] (3.840,0.000) rectangle ++(0.86,0.86);
+\node[align=center,text=black] at (4.270,0.430) {0\\(0.0\%)};
+\definecolor{c211}{HTML}{08306B}\fill[c211] (4.700,0.000) rectangle ++(0.86,0.86);
+\node[align=center,text=white] at (5.130,0.430) {23{,}910\\(100.0\%)};
+\draw (3.840,0) rectangle ++(1.72,1.72);
+\node[below] at (4.270,0) {Negative};
+\node[below] at (5.130,0) {Positive};
+\node at (4.700,-0.3) {Predicted label};
+\node[rotate=90] at (-0.1,1.290) {Negative};
+\node[rotate=90] at (-0.1,0.430) {Positive};
+\node[rotate=90] at (-0.28,0.86) {True label};
+\definecolor{b0}{HTML}{F5FAFE}\fill[b0] (5.680,0.0000) rectangle ++(0.09,0.0299);
+\definecolor{b1}{HTML}{F2F8FE}\fill[b1] (5.680,0.0269) rectangle ++(0.09,0.0299);
+\definecolor{b2}{HTML}{EFF6FC}\fill[b2] (5.680,0.0537) rectangle ++(0.09,0.0299);
+\definecolor{b3}{HTML}{ECF4FC}\fill[b3] (5.680,0.0806) rectangle ++(0.09,0.0299);
+\definecolor{b4}{HTML}{E9F2FA}\fill[b4] (5.680,0.1075) rectangle ++(0.09,0.0299);
+\definecolor{b5}{HTML}{E6F0FA}\fill[b5] (5.680,0.1344) rectangle ++(0.09,0.0299);
+\definecolor{b6}{HTML}{E3EEF8}\fill[b6] (5.680,0.1613) rectangle ++(0.09,0.0299);
+\definecolor{b7}{HTML}{E0ECF8}\fill[b7] (5.680,0.1881) rectangle ++(0.09,0.0299);
+\definecolor{b8}{HTML}{DCEAF6}\fill[b8] (5.680,0.2150) rectangle ++(0.09,0.0299);
+\definecolor{b9}{HTML}{DAE8F6}\fill[b9] (5.680,0.2419) rectangle ++(0.09,0.0299);
+\definecolor{b10}{HTML}{D6E6F4}\fill[b10] (5.680,0.2687) rectangle ++(0.09,0.0299);
+\definecolor{b11}{HTML}{D4E4F4}\fill[b11] (5.680,0.2956) rectangle ++(0.09,0.0299);
+\definecolor{b12}{HTML}{D0E2F2}\fill[b12] (5.680,0.3225) rectangle ++(0.09,0.0299);
+\definecolor{b13}{HTML}{CEE0F2}\fill[b13] (5.680,0.3494) rectangle ++(0.09,0.0299);
+\definecolor{b14}{HTML}{CADEF0}\fill[b14] (5.680,0.3762) rectangle ++(0.09,0.0299);
+\definecolor{b15}{HTML}{C8DCF0}\fill[b15] (5.680,0.4031) rectangle ++(0.09,0.0299);
+\definecolor{b16}{HTML}{C4DAEE}\fill[b16] (5.680,0.4300) rectangle ++(0.09,0.0299);
+\definecolor{b17}{HTML}{BED8EC}\fill[b17] (5.680,0.4569) rectangle ++(0.09,0.0299);
+\definecolor{b18}{HTML}{BAD6EB}\fill[b18] (5.680,0.4838) rectangle ++(0.09,0.0299);
+\definecolor{b19}{HTML}{B4D4E9}\fill[b19] (5.680,0.5106) rectangle ++(0.09,0.0299);
+\definecolor{b20}{HTML}{B0D1E7}\fill[b20] (5.680,0.5375) rectangle ++(0.09,0.0299);
+\definecolor{b21}{HTML}{AACFE5}\fill[b21] (5.680,0.5644) rectangle ++(0.09,0.0299);
+\definecolor{b22}{HTML}{A6CDE4}\fill[b22] (5.680,0.5912) rectangle ++(0.09,0.0299);
+\definecolor{b23}{HTML}{A0CBE2}\fill[b23] (5.680,0.6181) rectangle ++(0.09,0.0299);
+\definecolor{b24}{HTML}{9BC8E0}\fill[b24] (5.680,0.6450) rectangle ++(0.09,0.0299);
+\definecolor{b25}{HTML}{94C5DF}\fill[b25] (5.680,0.6719) rectangle ++(0.09,0.0299);
+\definecolor{b26}{HTML}{8EC1DE}\fill[b26] (5.680,0.6987) rectangle ++(0.09,0.0299);
+\definecolor{b27}{HTML}{88BEDC}\fill[b27] (5.680,0.7256) rectangle ++(0.09,0.0299);
+\definecolor{b28}{HTML}{81BADB}\fill[b28] (5.680,0.7525) rectangle ++(0.09,0.0299);
+\definecolor{b29}{HTML}{7BB7D9}\fill[b29] (5.680,0.7794) rectangle ++(0.09,0.0299);
+\definecolor{b30}{HTML}{75B3D8}\fill[b30] (5.680,0.8063) rectangle ++(0.09,0.0299);
+\definecolor{b31}{HTML}{6EB0D7}\fill[b31] (5.680,0.8331) rectangle ++(0.09,0.0299);
+\definecolor{b32}{HTML}{68ACD5}\fill[b32] (5.680,0.8600) rectangle ++(0.09,0.0299);
+\definecolor{b33}{HTML}{63A9D3}\fill[b33] (5.680,0.8869) rectangle ++(0.09,0.0299);
+\definecolor{b34}{HTML}{5EA5D1}\fill[b34] (5.680,0.9137) rectangle ++(0.09,0.0299);
+\definecolor{b35}{HTML}{59A2CF}\fill[b35] (5.680,0.9406) rectangle ++(0.09,0.0299);
+\definecolor{b36}{HTML}{549ECD}\fill[b36] (5.680,0.9675) rectangle ++(0.09,0.0299);
+\definecolor{b37}{HTML}{4F9BCB}\fill[b37] (5.680,0.9944) rectangle ++(0.09,0.0299);
+\definecolor{b38}{HTML}{4A97C9}\fill[b38] (5.680,1.0212) rectangle ++(0.09,0.0299);
+\definecolor{b39}{HTML}{4594C7}\fill[b39] (5.680,1.0481) rectangle ++(0.09,0.0299);
+\definecolor{b40}{HTML}{4090C5}\fill[b40] (5.680,1.0750) rectangle ++(0.09,0.0299);
+\definecolor{b41}{HTML}{3C8CC3}\fill[b41] (5.680,1.1019) rectangle ++(0.09,0.0299);
+\definecolor{b42}{HTML}{3888C1}\fill[b42] (5.680,1.1287) rectangle ++(0.09,0.0299);
+\definecolor{b43}{HTML}{3484BF}\fill[b43] (5.680,1.1556) rectangle ++(0.09,0.0299);
+\definecolor{b44}{HTML}{2F7FBC}\fill[b44] (5.680,1.1825) rectangle ++(0.09,0.0299);
+\definecolor{b45}{HTML}{2B7BBA}\fill[b45] (5.680,1.2094) rectangle ++(0.09,0.0299);
+\definecolor{b46}{HTML}{2777B8}\fill[b46] (5.680,1.2363) rectangle ++(0.09,0.0299);
+\definecolor{b47}{HTML}{2373B6}\fill[b47] (5.680,1.2631) rectangle ++(0.09,0.0299);
+\definecolor{b48}{HTML}{1F6FB3}\fill[b48] (5.680,1.2900) rectangle ++(0.09,0.0299);
+\definecolor{b49}{HTML}{1C6BB0}\fill[b49] (5.680,1.3169) rectangle ++(0.09,0.0299);
+\definecolor{b50}{HTML}{1967AD}\fill[b50] (5.680,1.3438) rectangle ++(0.09,0.0299);
+\definecolor{b51}{HTML}{1663AA}\fill[b51] (5.680,1.3706) rectangle ++(0.09,0.0299);
+\definecolor{b52}{HTML}{135FA7}\fill[b52] (5.680,1.3975) rectangle ++(0.09,0.0299);
+\definecolor{b53}{HTML}{105BA4}\fill[b53] (5.680,1.4244) rectangle ++(0.09,0.0299);
+\definecolor{b54}{HTML}{0D57A1}\fill[b54] (5.680,1.4512) rectangle ++(0.09,0.0299);
+\definecolor{b55}{HTML}{0A539E}\fill[b55] (5.680,1.4781) rectangle ++(0.09,0.0299);
+\definecolor{b56}{HTML}{084F99}\fill[b56] (5.680,1.5050) rectangle ++(0.09,0.0299);
+\definecolor{b57}{HTML}{084B93}\fill[b57] (5.680,1.5319) rectangle ++(0.09,0.0299);
+\definecolor{b58}{HTML}{08478D}\fill[b58] (5.680,1.5588) rectangle ++(0.09,0.0299);
+\definecolor{b59}{HTML}{084387}\fill[b59] (5.680,1.5856) rectangle ++(0.09,0.0299);
+\definecolor{b60}{HTML}{083E80}\fill[b60] (5.680,1.6125) rectangle ++(0.09,0.0299);
+\definecolor{b61}{HTML}{083A7A}\fill[b61] (5.680,1.6394) rectangle ++(0.09,0.0299);
+\definecolor{b62}{HTML}{083674}\fill[b62] (5.680,1.6663) rectangle ++(0.09,0.0299);
+\definecolor{b63}{HTML}{08326E}\fill[b63] (5.680,1.6931) rectangle ++(0.09,0.0299);
+\draw (5.680,0) rectangle ++(0.09,1.72);
+\node[right] at (5.770,0.000) {0.0};
+\node[right] at (5.770,0.344) {0.2};
+\node[right] at (5.770,0.688) {0.4};
+\node[right] at (5.770,1.032) {0.6};
+\node[right] at (5.770,1.376) {0.8};
+\node[right] at (5.770,1.720) {1.0};
+\node[rotate=90] at (6.130,0.86) {Row-normalized rate};
+\end{tikzpicture}
+}
+\apanote{Panels show (a) Logistic Regression, (b) Linear SVM, and (c) Naive Bayes. Each cell shows the count and the percentage of that true class.}
+\end{figure}
+
+Treating test examples as independent, normal-approximation 95\% confidence intervals for accuracy have half-widths of .003 (SVM), .003 (Logistic Regression), and .004 (Naive Bayes). The accuracy gap between the SVM and Logistic Regression (.022) is far larger than this sampling error. These intervals are unpaired and come from a single split, so they are not a formal significance test.
+
+\section{Prototype Development}
+% CHECK: edit this section if a web prototype was built.
+\noindent No web-based prototype was built. The project consists of the offline analysis described above.
+
+\section{Conclusions and Insights}
+\noindent Review text alone predicts positive versus negative sentiment well on this sample, with the linear SVM reaching .944 accuracy and .878 macro-$F_1$. This result applies to the two-class task, with 3-star reviews removed. Accuracy is not enough on imbalanced data: Naive Bayes slightly beat the majority-class rule while missing 98.4\% of negative reviews. Both balanced classifiers clearly outperformed VADER; a mismatch with VADER's social media lexicon is a possible reason, which we did not test.
+
+We recommend the linear SVM when both kinds of error matter, and Logistic Regression when missing a negative review is costlier than a false alarm. Per-class metrics and macro-$F_1$ should be reported alongside accuracy.
+
+\section{Challenges and Future Work}
+\subsection{Challenges and Solutions}
+\noindent\textit{Data volume.} Chunked reading and random subsampling kept memory use manageable.
+
+\textit{Class imbalance.} We used balanced class weights and reported macro-$F_1$ and per-class metrics.
+
+\textit{Label noise and ambiguity.} Star ratings are only a proxy for sentiment, so we excluded 3-star reviews.
+
+\textit{Text quality.} We removed HTML markup and truncated VADER's input to 2,000 characters.
+
+\subsection{Limitations and Future Work}
+\noindent The split was random at the review level, so reviews of the same book may appear in both sets and could inflate performance. Results come from a single split with no cross-validation or hyperparameter tuning, and cover only a 5\% sample of book reviews. Future work includes tuning with cross-validation, splitting by book, adding word-embedding features, comparing stopword removal and lemmatization, trying class-weighted or Complement Naive Bayes, adding a three-class version, analyzing misclassified reviews, and building a web demo.
+
+\newpage
+\section{References}
+\begin{list}{}{\setlength{\leftmargin}{0.5in}\setlength{\itemindent}{-0.5in}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
+\item Fan, R.-E., Chang, K.-W., Hsieh, C.-J., Wang, X.-R., \& Lin, C.-J. (2008). LIBLINEAR: A library for large linear classification. \textit{Journal of Machine Learning Research, 9}, 1871--1874.
+\item He, H., \& Garcia, E. A. (2009). Learning from imbalanced data. \textit{IEEE Transactions on Knowledge and Data Engineering, 21}(9), 1263--1284.
+\item Hutto, C. J., \& Gilbert, E. (2014). VADER: A parsimonious rule-based model for sentiment analysis of social media text. In \textit{Proceedings of the Eighth International AAAI Conference on Weblogs and Social Media} (pp. 216--225). AAAI Press.
+\item Joachims, T. (1998). Text categorization with support vector machines: Learning with many relevant features. In \textit{Machine learning: ECML-98} (pp. 137--142). Springer.
+\item Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., \& Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. \textit{Journal of Machine Learning Research, 12}, 2825--2830.
+\item Rennie, J. D. M., Shih, L., Teevan, J., \& Karger, D. R. (2003). Tackling the poor assumptions of naive Bayes text classifiers. In \textit{Proceedings of the 20th International Conference on Machine Learning} (pp. 616--623). AAAI Press.
+\item Sokolova, M., \& Lapalme, G. (2009). A systematic analysis of performance measures for classification tasks. \textit{Information Processing \& Management, 45}(4), 427--437.
+\item Sp\"arck Jones, K. (1972). A statistical interpretation of term specificity and its application in retrieval. \textit{Journal of Documentation, 28}(1), 11--21.
+\item Wang, S., \& Manning, C. D. (2012). Baselines and bigrams: Simple, good sentiment and topic classification. In \textit{Proceedings of the 50th Annual Meeting of the Association for Computational Linguistics} (Vol. 2, pp. 90--94). Association for Computational Linguistics.
+\end{list}
+\end{document}

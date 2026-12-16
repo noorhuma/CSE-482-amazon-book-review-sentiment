@@ -1,0 +1,86 @@
+# From Stars to Sentiment
+
+**Predicting reader opinion in Amazon book reviews**
+
+Class project for CSE 482: Big Data Analysis, Michigan State University (Fall 2026),
+by Humaira Noor and Sarah Wood. Instructor: Prof. Jiliang Tang.
+
+## Question
+
+Can the sentiment of an Amazon book review be predicted from its text alone,
+and which approach does it best?
+
+## Data
+
+A 5% chunk-wise random sample (150,000 reviews) of the Amazon Books Reviews dataset.
+4-5 stars are labeled positive and 1-2 stars negative; 3-star reviews are excluded.
+This leaves 137,277 reviews, 87.1% of them positive. See [data/README.md](data/README.md).
+
+## Results
+
+Test set of 27,456 reviews, as given in the [final report](report/CSE482_Final_Report.pdf):
+
+| Model | Accuracy | Negative F1 | Macro-F1 |
+| --- | --- | --- | --- |
+| Always positive | 0.871 | 0.000 | 0.465 |
+| VADER (baseline) | 0.816 | not computed | 0.641 |
+| Naive Bayes | 0.873 | 0.031 | 0.482 |
+| Logistic Regression | 0.922 | 0.741 | 0.848 |
+| **Linear SVM** | **0.944** | **0.787** | **0.878** |
+
+![Rating distribution](figures/figure1_rating_distribution.png)
+
+![Confusion matrices](figures/figure2_confusion_matrices.png)
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+jupyter notebook
+```
+
+Run the notebooks in order:
+
+| Notebook | Step |
+| --- | --- |
+| `01_data_sampling` | Read the large CSV in chunks and sample 5% |
+| `02_eda` | Ratings, class balance, review length |
+| `03_preprocessing` | Clean text and split into train and test |
+| `04_modeling` | TF-IDF features, VADER baseline, three classifiers |
+| `05_results` | Metrics, confusion matrices, confidence intervals |
+
+Or run the whole pipeline as one script: `python src/analysis.py --data data/Books_rating.csv`
+
+Metrics and plots are written to `results/`. The first run downloads the VADER lexicon.
+
+The script follows the methods described in the report. Its numbers may differ slightly from the table above.
+
+## Extended experiments and web prototype
+
+```bash
+python src/train_model.py --data data/Books_rating.csv   # model for the app
+streamlit run app.py                                      # web prototype
+python src/upgrade.py --data data/Books_rating.csv        # extended experiments
+```
+
+`upgrade.py` covers tuning, a split by book, preprocessing variants, Naive Bayes
+variants, Word2Vec features and error analysis, and saves the model used by the app.
+
+## Structure
+
+```
+app.py            web prototype
+src/train_model.py  trains the model for the app
+src/upgrade.py    extended experiments
+notebooks/        step-by-step analysis, 01 to 05
+src/analysis.py   shared functions and one-command pipeline
+data/             put the dataset here
+results/          generated output
+figures/          report figures
+report/           final report (LaTeX and PDF)
+```
+
+## Limitations
+
+One train/test split, no cross-validation or hyperparameter tuning, and a review-level
+split, so reviews of the same book can appear in both training and test sets.
