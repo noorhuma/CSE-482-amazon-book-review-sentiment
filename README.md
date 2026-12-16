@@ -5,6 +5,11 @@
 Class project for CSE 482: Big Data Analysis, Michigan State University (Fall 2026),
 by Humaira Noor and Sarah Wood. Instructor: Prof. Jiliang Tang.
 
+**Live app:** <https://cse-482-amazon-book-review-sentiment.streamlit.app/>
+
+Enter a book review to get a positive or negative prediction and up to five words or
+phrases that contributed most to it.
+
 ## Question
 
 Can the sentiment of an Amazon book review be predicted from its text alone,
@@ -18,7 +23,7 @@ This leaves 137,277 reviews, 87.1% of them positive. See [data/README.md](data/R
 
 ## Results
 
-Test set of 27,456 reviews, as given in the [final report](report/CSE482_Final_Report.pdf):
+Test set of 27,456 reviews, as given in the final report:
 
 | Model | Accuracy | Negative F1 | Macro-F1 |
 | --- | --- | --- | --- |
@@ -36,6 +41,7 @@ Test set of 27,456 reviews, as given in the [final report](report/CSE482_Final_R
 
 ```bash
 pip install -r requirements.txt
+pip install jupyter
 jupyter notebook
 ```
 
@@ -64,7 +70,12 @@ python src/upgrade.py --data data/Books_rating.csv        # extended experiments
 ```
 
 `upgrade.py` covers tuning, a split by book, preprocessing variants, Naive Bayes
-variants, Word2Vec features and error analysis, and saves the model used by the app.
+variants, Word2Vec features and error analysis. It also needs `pip install gensim`.
+Its results are not part of the table above.
+
+The app loads `results/model.joblib`, built with `train_model.py` (running `upgrade.py`
+overwrites that file). On the test
+set the deployed model reached 0.944 accuracy and 0.877 macro-F1.
 
 ## Structure
 
@@ -77,7 +88,6 @@ src/analysis.py   shared functions and one-command pipeline
 data/             put the dataset here
 results/          generated output
 figures/          report figures
-report/           final report (LaTeX and PDF)
 ```
 
 ## Limitations
